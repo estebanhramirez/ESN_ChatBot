@@ -1,0 +1,12 @@
+gradio
+fastapi
+uvicorn
+langchain-core
+langchain-ollama
+mcp
+pillow
+requests
+torch
+fastmcp
+langchain_chroma
+sentence_transformers

@@ -1,0 +1,4 @@
+venv/
+Data/
+chroma_multimodal/
+.env
