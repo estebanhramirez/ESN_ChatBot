@@ -1,6 +1,7 @@
 gradio
 fastapi
 uvicorn
+langgraph
 langchain-core
 langchain-ollama
 mcp
