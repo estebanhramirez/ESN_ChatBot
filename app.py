@@ -89,13 +89,16 @@ class App():
 
     async def run_agentic_workflow(self, msg_input: str, history: list):
         history = history + [{"role": "user", "content": msg_input}]
+        steps = []
 
-        # Show the user's message immediately, plus a placeholder assistant bubble
-        history = history + [{"role": "assistant", "content": "..."}]
-        yield history
+        def thought(status="pending"):
+            return {"role": "assistant", "content": "\n\n".join(steps),
+                    "metadata": {"title": "🧠 Steps", "status": status}}
 
         state = {
-            "user_input": [msg["content"] for msg in history[:-1]],  # exclude the placeholder
+            # skip the "Steps" bubbles from previous turns
+            "user_input": [m["content"] for m in history
+                           if not (m.get("metadata") or {}).get("title")],
             "user_intent": "",
             "rag_prompt": "",
             "retrieved_partners": {},
@@ -103,20 +106,26 @@ class App():
             "workflow_step": "start"
         }
 
-        # Run both LLM calls concurrently on the current event loop
+        steps.append("⏳ Analyzing your question...")
+        yield history + [thought()]
+
         await asyncio.gather(
             self.user_intention_node(state),
             self.prompt_generating_node(state),
         )
-        print(f"Determined user intent: {state['user_intent']}")
-        print(f"Generated RAG prompt: {state['rag_prompt']}")
+        steps.append(f"**Intent:** {state['user_intent']}")
+        steps.append(f"**Search query:** {state['rag_prompt']}")
+        steps.append("⏳ Retrieving partner info...")
+        yield history + [thought()]
 
         await self.retrieve_partner_info_node(state)
-        print(f"Retrieved partner info: {state['retrieved_partners']}")
+        retrieved = "\n".join(getattr(c, "text", str(c)) for c in state["retrieved_partners"])
+        steps.append(f"**Retrieved data:**\n{retrieved[:500]}")
+        steps.append("⏳ Generating answer...")
+        yield history + [thought()]
 
         async for partial in self.rag_node(state):
-            history[-1] = {"role": "assistant", "content": partial}
-            yield history
+            yield history + [thought("done"), {"role": "assistant", "content": partial}]
 
 
     async def create_interface(self):
