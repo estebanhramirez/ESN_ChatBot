@@ -17,7 +17,20 @@ from sentence_transformers import SentenceTransformer
 # Global Constants
 # ==========================================================================================================
 
-ESN_PARTNERS = [
+ESN_DISCOUNTS = [
+    {
+        "provider": "Campus Bikes",
+        "category": "Travel and Transport",
+        "description": "Yes-Trips organizes trips for ESN sections and students. Yes-Trips organises trips to events and destinations everyone must see at least once in their lives such as Oktoberfest, King's Day, Carnival or various beautiful cities.",
+        "the_deal": "ESNcard holders enjoy: Discounted access to amazing trips and events. Free goodies to enhance your experience. Exclusive upgrades such as breakfast or drinks. Unforgettable experiences with fellow international students.",
+        "how_to": [
+            "Visit Yes-Trips website and choose your trip.",
+            "Register with your ESNcard to unlock discounts and freebies.",
+            "Enjoy your trip and all the extras included for ESNcard holders."
+        ],
+        "when_to_use": "Trips are available year-round. Check Yes-Trips website for upcoming events and destinations.",
+        "source": "https://campusbikes.nl/"
+    },
     {
         "partner_name": "Yes-Trips",
         "category": "Travel and Transport",
@@ -396,7 +409,7 @@ def index_partners_by_content():
 def main():
 
     with open("./Data/esn_partners.json", "w", encoding="utf-8") as f:
-        json.dump(ESN_PARTNERS, f, indent=2)
+        json.dump(ESN_DISCOUNTS, f, indent=2)
 
     index_partners_by_content()
 

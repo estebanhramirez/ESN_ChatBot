@@ -53,25 +53,18 @@ class App():
         else:
             state["user_intent"] = "unknown"
 
-        state["workflow_step"] = "intent_determined"
-        return (state)
-
 
     async def prompt_generating_node(self, state: dict) -> dict:
         prompt = f"What is the user looking for, according to: {state['user_input']}?"
         response = await self.llm.ainvoke(prompt)
 
         state["rag_prompt"] = f"{response.content}"
-        state["workflow_step"] = "prompt_generated"
-        return (state)
 
 
     async def retrieve_partner_info_node(self, state: dict) -> dict:
         result = await self.client.call_tool("retrieve_partner_info", {"query": state["rag_prompt"], "intent": state["user_intent"]})
 
         state["retrieved_partners"] = result.content
-        state["workflow_step"] = "retrieved"
-        return (state)
 
 
     def build_rag_prompt(self, state: dict) -> str:
@@ -110,14 +103,17 @@ class App():
             "workflow_step": "start"
         }
 
-        state = await self.user_intention_node(state)
+        # Run both LLM calls concurrently on the current event loop
+        await asyncio.gather(
+            self.user_intention_node(state),
+            self.prompt_generating_node(state),
+        )
         print(f"Determined user intent: {state['user_intent']}")
-        state = await self.prompt_generating_node(state)
         print(f"Generated RAG prompt: {state['rag_prompt']}")
-        state = await self.retrieve_partner_info_node(state)
+
+        await self.retrieve_partner_info_node(state)
         print(f"Retrieved partner info: {state['retrieved_partners']}")
 
-        # rag_node is an async generator, so iterate with `async for`, not `await`
         async for partial in self.rag_node(state):
             history[-1] = {"role": "assistant", "content": partial}
             yield history
