@@ -35,7 +35,7 @@ class App():
 
     async def run_agentic_workflow(self, msg_input: str, history: list):
         history = history + [{"role": "user", "content": msg_input}]
-        steps = ["⏳ Drafting a first answer..."]
+        steps = ["⏳ Drafting a response..."]
 
         def thought(status="pending"):
             return {"role": "assistant", "content": "\n\n".join(steps),
@@ -52,6 +52,7 @@ class App():
             "current_answer": "",
             "sufficiency": False,
             "last_node_visited": "",
+            "response_iterations": 0
         }
         yield history + [thought()]
 
@@ -67,13 +68,13 @@ class App():
                         steps.append("✅ The answer is sufficient.")
                     else:
                         steps.append("❌ The answer is not sufficient.")
-                        steps.append("⏳ Searching partner info..." if last_node == "rag"
-                                     else "⏳ Trying the API...")
+                        steps.append("⏳ Improving the current response...")
                 else:
                     last_node = node
                     if "current_answer" in changes:
                         answer = changes["current_answer"]
-                        steps.append(f"**Draft from {node}:**\n{answer}")
+                        steps.clear()
+                        steps.append(f"{answer}")
                         steps.append("⏳ Checking the answer...")
                     else:
                         steps.append("⚠️ The API step is not implemented yet.")

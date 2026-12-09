@@ -1,4 +1,5 @@
 import logging
+import re
 
 
 from typing import TypedDict, List
@@ -8,12 +9,42 @@ from langgraph.graph import StateGraph, END
 
 logger = logging.getLogger(__name__)
 
+SUFFICIENCY_SYSTEM_PROMPT = """You are a strict quality checker for a question-answering assistant.
+You decide whether a draft answer can be shown to the user as-is, or whether it
+must first be verified or improved using documents retrieved from a knowledge base.
+
+Reply "rag" if ANY of these is true:
+- The answer contains specific facts (names, numbers, dates, quotes, technical details) that cannot be verified from the conversation alone.
+- The answer is vague, incomplete, or only partly addresses the user's latest question.
+- The answer admits uncertainty or says it lacks information.
+- The question is about domain-specific, internal, or up-to-date information.
+
+Reply "done" ONLY if ALL of these are true:
+- The answer directly and completely addresses the user's latest question.
+- It is either general knowledge, a simple conversational reply (greeting, thanks, clarification), or fully supported by the conversation itself.
+- Nothing in it needs fact-checking.
+
+When unsure, reply "rag".
+
+Respond with exactly one word, either rag or done. No explanation, no punctuation."""
+
+SUFFICIENCY_USER_TEMPLATE = """<conversation>
+{conversation}
+</conversation>
+
+<draft_answer>
+{answer}
+</draft_answer>
+
+Does the draft answer need retrieval? Reply with one word: rag or done."""
+
 
 
 class AgentState(TypedDict):
     user_input: List[str]
     current_answer: str
     next_node: str
+    response_iterations: int
 
 
 
@@ -56,23 +87,39 @@ class AgentWorkflow:
 
 
     def _routing_function(self, state: AgentState) -> str:
-        if "rag" in state["next_node"]:
-            return "rag"
-        elif "api" in state["next_node"]:
-            return "api"
-        else:
+        print("Iteration:", state["response_iterations"])
+        if state["response_iterations"] >= 3:
             return "done"
+        else:
+            if "rag" in state["next_node"]:
+                return "rag"
+            elif "api" in state["next_node"]:
+                return "api"
+            else:
+                return "done"
 
 
     # NODES
     async def _check_sufficiency(self, state: AgentState) -> dict:
-        print(f"CONVERSATION: {state['user_input']}")
-        context = f"Based on the following conversation: {state['user_input']}, is the answer '{state['current_answer']}' ready to be output to the user?"
-        instruction = f"Return the word 'rag' if the answer needs to be improved or fact-checked with retrieved information. Return the word 'done' otherwise."
-        prompt = f"CONTEXT: {context}. TASK: {instruction}"
-        response = await self.reasoning_llm.ainvoke(prompt)
-        print(f"EVALUATION response: {response}")
-        return {"next_node": response.content.strip().lower()}
+        print("Current answer:", state["current_answer"])
+        messages = [
+            ("system", SUFFICIENCY_SYSTEM_PROMPT),
+            ("human", SUFFICIENCY_USER_TEMPLATE.format(
+                conversation=state["user_input"],
+                answer=state["current_answer"],
+            )),
+        ]
+        response = await self.reasoning_llm.ainvoke(messages)
+
+        text = response.content.strip().lower()
+        # Strip reasoning blocks if the model emits them
+        text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
+
+        # Robust parsing: take the last matching keyword, default to the safe option
+        matches = re.findall(r"\b(rag|done)\b", text)
+        decision = matches[-1] if matches else "rag"
+
+        return {"next_node": decision, "response_iterations": state["response_iterations"] + 1}
 
 
     async def _generate_raw_answer(self, state: AgentState) -> dict:
