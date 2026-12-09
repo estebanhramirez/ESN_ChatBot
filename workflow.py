@@ -67,8 +67,8 @@ class AgentWorkflow:
     # NODES
     async def _check_sufficiency(self, state: AgentState) -> dict:
         print(f"CONVERSATION: {state['user_input']}")
-        context = f""
-        instruction = f"Based on the following conversation: {state['user_input']}, return the word 'rag' if the answer '{state['current_answer']}' needs to be improved with retrieved information."
+        context = f"Based on the following conversation: {state['user_input']}, is the answer '{state['current_answer']}' ready to be output to the user?"
+        instruction = f"Return the word 'rag' if the answer needs to be improved or fact-checked with retrieved information. Return the word 'done' otherwise."
         prompt = f"CONTEXT: {context}. TASK: {instruction}"
         response = await self.reasoning_llm.ainvoke(prompt)
         print(f"EVALUATION response: {response}")
