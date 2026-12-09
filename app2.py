@@ -30,6 +30,7 @@ class App():
         self.agent = None
 
         self.llm = ChatOllama(model=os.environ.get("OLLAMA_MODEL", "llama3.2:3b"), base_url="http://127.0.0.1:11434")
+        self.reasoning_llm = ChatOllama(model=os.environ.get("OLLAMA_REASONING_MODEL", "phi4-mini:3.8b"), base_url="http://127.0.0.1:11434")
 
 
     async def run_agentic_workflow(self, msg_input: str, history: list):
@@ -38,7 +39,7 @@ class App():
 
         def thought(status="pending"):
             return {"role": "assistant", "content": "\n\n".join(steps),
-                    "metadata": {"title": "🧠 Steps", "status": status}}
+                    "metadata": {"title": "🧠 Reasoning...", "status": status}}
 
         def text_of(content):  # some Gradio versions return a list of blocks
             if isinstance(content, list):
@@ -47,8 +48,7 @@ class App():
 
         state = {
             # skip the "Steps" bubbles from previous turns
-            "user_input": [text_of(m["content"]) for m in history
-                           if not (m.get("metadata") or {}).get("title")],
+            "user_input": [text_of(m["content"]) for m in history if not (m.get("metadata") or {}).get("title")],
             "current_answer": "",
             "sufficiency": False,
             "last_node_visited": "",
@@ -62,12 +62,12 @@ class App():
                 steps.pop()  # remove the ⏳ line
 
                 if node == "check_sufficiency":
-                    sufficient = changes["sufficiency"]
-                    if sufficient:
+                    next_node = changes["next_node"]
+                    if next_node == "done":
                         steps.append("✅ The answer is sufficient.")
                     else:
                         steps.append("❌ The answer is not sufficient.")
-                        steps.append("⏳ Searching partner info..." if last_node == "raw_answer"
+                        steps.append("⏳ Searching partner info..." if last_node == "rag"
                                      else "⏳ Trying the API...")
                 else:
                     last_node = node
@@ -81,7 +81,7 @@ class App():
                 yield history + [thought()]
 
         if not sufficient:
-            answer = f"I may not have a complete answer. This is my best attempt:\n\n{answer}"
+            answer = f"{answer}"
 
         yield history + [thought("done"), {"role": "assistant", "content": answer}]
 
@@ -89,7 +89,7 @@ class App():
     async def create_interface(self):
         self.client = MCPHTTPClient(server_url=self.server_url, roots_dir=self.roots_dir)
         await self.client.connect()
-        self.agent = AgentWorkflow(client=self.client, llm=self.llm)
+        self.agent = AgentWorkflow(client=self.client, llm=self.llm, reasoning_llm=self.reasoning_llm)
 
         with gr.Blocks(title="MCP HTTP Client") as interface:
             gr.Markdown("Chatbot")
