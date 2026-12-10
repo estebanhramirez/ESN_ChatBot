@@ -14,18 +14,18 @@ from langgraph.graph import StateGraph, END
 logger = logging.getLogger(__name__)
 
 SUFFICIENCY_SYSTEM_PROMPT = """You are a router for a question-answering assistant.
-Given a conversation and a draft answer, choose exactly one label.
+You receive a conversation and a first draft answer written WITHOUT access to any data.
+Decide whether the draft can be shown as-is (done), or needs data from a knowledge base (rag) or an events API (api).
 
-Labels:
-- rag: the user's question is about partnerships or discounts (partner companies, offers, deals, conditions, eligibility), and the draft answer is missing, vague, or unverified.
-- api: the user's question is about events (dates, schedules, locations, registration, availability), and the draft answer is missing, vague, or unverified.
-- done: the draft answer fully and directly answers the latest question and needs no verification. This includes greetings, thanks, clarifications, and general-knowledge replies.
+First, identify the topic of the user's LATEST message (not the draft):
+- PARTNERSHIPS: partner companies, discounts, offers, deals, conditions, eligibility.
+- EVENTS: event titles, dates, schedules, locations, registration, availability.
+- OTHER: anything else, including greetings, thanks, and general knowledge.
 
-Rules:
-1. Decide the topic from the user's LATEST message, not from the draft answer.
-2. Any specific fact about partnerships, discounts or events (names, numbers, dates, conditions) counts as unverified, unless the conversation itself already contains it.
-3. If the draft says it lacks information or is unsure, never reply done.
-4. If the answer needs checking but the topic fits neither rag nor api, reply rag.
+Reply "rag" if the topic is PARTNERSHIPS.
+Reply "api" if the topic is EVENTS.
+Reply "done" if the topic is OTHER and the draft directly and completely answers the question.
+If the topic is OTHER but the draft admits uncertainty or states specific facts that cannot be verified, reply "rag".
 
 Respond with exactly one word: rag, api or done. No explanation, no punctuation."""
 
@@ -37,7 +37,7 @@ SUFFICIENCY_USER_TEMPLATE = """<conversation>
 {answer}
 </draft_answer>
 
-Label (rag, api or done):"""
+Which label applies? Reply with one word: `rag`, `api` or `done`."""
 
 
 
@@ -113,11 +113,8 @@ class AgentWorkflow:
         response = await self.reasoning_llm.ainvoke(messages)
 
         text = response.content.strip().lower()
-        # Strip reasoning blocks if the model emits them
         text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
-
-        # Robust parsing: take the last matching keyword, default to the safe option
-        matches = re.findall(r"\b(rag|done)\b", text)
+        matches = re.findall(r"\b(rag|api|done)\b", text)
         decision = matches[-1] if matches else "rag"
 
         return {"next_node": decision, "response_iterations": state["response_iterations"] + 1}
@@ -132,7 +129,8 @@ class AgentWorkflow:
     async def _generate_RAG_answer(self, state: AgentState) -> dict:
         print(f"RAG_CONVERSATION: {state['user_input']}")
         result = await self.client.call_tool("retrieve_partner_info", {"query": state['user_input'][-1], "intent": "unknown"})
-        prompt = (f"Respond to: '{state['user_input'][-1]}', using this conversation: {state['user_input'][:-1]} and the following retrieved data: {result.content}")
+        data = "\n".join(c.text for c in result.content if hasattr(c, "text"))
+        prompt = (f"Respond to: '{state['user_input'][-1]}', using this conversation: {state['user_input'][:-1]} and the following retrieved data: {data}")
         response = await self.llm.ainvoke(prompt)
         return {"current_answer": response.content}
 
@@ -140,6 +138,7 @@ class AgentWorkflow:
     async def _generate_API_answer(self, state: AgentState) -> dict:
         print("RETRIEVING EVENTS DATA FROM THE API...")
         print(f"API_CONVERSATION: {state['user_input']}")
+        load_dotenv()
         API_KEY = os.getenv('x-api-key')
         BASE_URL = "https://apis.orbi.io/v1/departments"
 
