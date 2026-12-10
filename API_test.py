@@ -1,12 +1,19 @@
 import requests
+import os
+
+
+from dotenv import load_dotenv
 from datetime import datetime, timedelta, timezone
 
 
 
 BASE_URL = "https://apis.orbi.io/v1/departments"  # production
 
+load_dotenv()
+API_KEY = os.getenv('x-api-key')
+
 headers = {
-    "x-api-key": "2cfa3e1f-955c-4110-9cfc-ff4c8bb90218",
+    "x-api-key": API_KEY,
     "accept": "application/json"
 }
 
