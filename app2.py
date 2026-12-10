@@ -32,8 +32,11 @@ class App():
         self.reasoning_llm = ChatOllama(model=os.environ.get("OLLAMA_REASONING_MODEL", "phi4-mini:3.8b"), base_url="http://127.0.0.1:11434")
 
 
-    async def run_agentic_workflow(self, msg_input: str, history: list):
-        history = history + [{"role": "user", "content": msg_input}]
+    def add_user_message(self, message: str, history: list):
+        return "", history + [{"role": "user", "content": message}]
+
+
+    async def run_agentic_workflow(self, history: list):
         steps = ["⏳ Drafting a response..."]
 
         def thought(status="pending"):
@@ -89,7 +92,9 @@ class App():
             chat = gr.Chatbot(height=400)
             msg_input = gr.Textbox(label="Enter your message", placeholder='Message')
 
-            msg_input.submit(self.run_agentic_workflow, inputs=[msg_input, chat], outputs=[chat]).then(lambda: "", None, [msg_input])
+            msg_input.submit(
+                self.add_user_message, [msg_input, chat], [msg_input, chat], queue=False
+            ).then(self.run_agentic_workflow, chat, chat)
 
         return (interface)
 
