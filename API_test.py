@@ -35,5 +35,6 @@ print(payload)
 print(type(payload))
 
 for event in payload:
-    print(event)
-    print(type(event))
+    event_info = f"TITLE: {event['title']}. DESCRIPTION: {event['description']}. LOCATION: {event['location']}"
+    print(event_info)
+    print(type(event_info))

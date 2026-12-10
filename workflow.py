@@ -1,7 +1,11 @@
 import logging
+import os
 import re
+import requests
 
 
+from datetime import datetime, timezone
+from dotenv import load_dotenv
 from typing import TypedDict, List
 from langgraph.graph import StateGraph, END
 
@@ -9,24 +13,21 @@ from langgraph.graph import StateGraph, END
 
 logger = logging.getLogger(__name__)
 
-SUFFICIENCY_SYSTEM_PROMPT = """You are a strict quality checker for a question-answering assistant.
-You decide whether a draft answer can be shown to the user as-is, or whether it
-must first be verified or improved using documents retrieved from a knowledge base.
+SUFFICIENCY_SYSTEM_PROMPT = """You are a router for a question-answering assistant.
+Given a conversation and a draft answer, choose exactly one label.
 
-Reply "rag" if ANY of these is true:
-- The answer contains specific facts (names, numbers, dates, quotes, technical details) that cannot be verified from the conversation alone.
-- The answer is vague, incomplete, or only partly addresses the user's latest question.
-- The answer admits uncertainty or says it lacks information.
-- The question is about domain-specific, internal, or up-to-date information.
+Labels:
+- rag: the user's question is about partnerships or discounts (partner companies, offers, deals, conditions, eligibility), and the draft answer is missing, vague, or unverified.
+- api: the user's question is about events (dates, schedules, locations, registration, availability), and the draft answer is missing, vague, or unverified.
+- done: the draft answer fully and directly answers the latest question and needs no verification. This includes greetings, thanks, clarifications, and general-knowledge replies.
 
-Reply "done" ONLY if ALL of these are true:
-- The answer directly and completely addresses the user's latest question.
-- It is either general knowledge, a simple conversational reply (greeting, thanks, clarification), or fully supported by the conversation itself.
-- Nothing in it needs fact-checking.
+Rules:
+1. Decide the topic from the user's LATEST message, not from the draft answer.
+2. Any specific fact about partnerships, discounts or events (names, numbers, dates, conditions) counts as unverified, unless the conversation itself already contains it.
+3. If the draft says it lacks information or is unsure, never reply done.
+4. If the answer needs checking but the topic fits neither rag nor api, reply rag.
 
-When unsure, reply "rag".
-
-Respond with exactly one word, either rag or done. No explanation, no punctuation."""
+Respond with exactly one word: rag, api or done. No explanation, no punctuation."""
 
 SUFFICIENCY_USER_TEMPLATE = """<conversation>
 {conversation}
@@ -36,7 +37,7 @@ SUFFICIENCY_USER_TEMPLATE = """<conversation>
 {answer}
 </draft_answer>
 
-Does the draft answer need retrieval? Reply with one word: rag or done."""
+Label (rag, api or done):"""
 
 
 
@@ -69,7 +70,7 @@ class AgentWorkflow:
         # Edges
         workflow.add_edge("raw_answer", "check_sufficiency")
         workflow.add_edge("RAG_answer", "check_sufficiency")
-        workflow.add_edge("API_answer", END)
+        workflow.add_edge("API_answer", "check_sufficiency")
         workflow.add_conditional_edges(
             "check_sufficiency",
             self._routing_function,
@@ -137,5 +138,35 @@ class AgentWorkflow:
 
 
     async def _generate_API_answer(self, state: AgentState) -> dict:
-        #TODOcall the events API
-        return {"current_answer": state["current_answer"]}
+        print("RETRIEVING EVENTS DATA FROM THE API...")
+        print(f"API_CONVERSATION: {state['user_input']}")
+        API_KEY = os.getenv('x-api-key')
+        BASE_URL = "https://apis.orbi.io/v1/departments"
+
+        headers = {
+            "x-api-key": API_KEY,
+            "accept": "application/json"
+        }
+
+        start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+        from_ms = int(start.timestamp() * 1000)
+
+        response = requests.get(
+            f"{BASE_URL}/activities",
+            headers=headers,
+            params={"from": from_ms, "interval": "day"},
+            timeout=10,
+        )
+
+        response.raise_for_status()
+
+        payload = response.json()
+        events_list = []
+        for event in payload:
+            event_info = f"TITLE: {event['title']}. DESCRIPTION: {event['description']}. LOCATION: {event['location']}"
+            events_list.append(event_info)
+
+        prompt = (f"Respond to: '{state['user_input'][-1]}', using this conversation: {state['user_input'][:-1]} and the following retrieved data: {events_list}")
+        response = await self.llm.ainvoke(prompt)
+
+        return {"current_answer": response.content}
