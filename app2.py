@@ -3,7 +3,6 @@
 # ==========================================================================================================
 
 import asyncio
-import json
 import os
 import gradio as gr
 import uvicorn
@@ -38,51 +37,44 @@ class App():
         steps = ["⏳ Drafting a response..."]
 
         def thought(status="pending"):
-            return {"role": "assistant", "content": "\n\n".join(steps),
-                    "metadata": {"title": "🧠 Reasoning...", "status": status}}
+            return {"role": "assistant", "content": "\n\n".join(steps), "metadata": {"title": "🧠 Reasoning...", "status": status}}
 
-        def text_of(content):  # some Gradio versions return a list of blocks
+        def text_of(content):
             if isinstance(content, list):
                 return " ".join(b.get("text", "") for b in content if isinstance(b, dict))
             return content
 
         state = {
-            # skip the "Steps" bubbles from previous turns
             "user_input": [text_of(m["content"]) for m in history if not (m.get("metadata") or {}).get("title")],
             "current_answer": "",
-            "sufficiency": False,
-            "last_node_visited": "",
+            "next_node": "",
             "response_iterations": 0
         }
         yield history + [thought()]
 
-        answer, last_node, sufficient = "", "", False
-
+        answer = ""
         async for update in self.agent.compiled_workflow.astream(state, stream_mode="updates"):
             for node, changes in update.items():
                 steps.pop()  # remove the ⏳ line
 
-                if node == "check_sufficiency":
+                if node == "check_sufficiency": # on the `check_sufficiency` node, only the attributes `next_node` and `response_iterations` of the state are modified.
                     next_node = changes["next_node"]
                     if next_node == "done":
                         steps.append("✅ The answer is sufficient.")
                     else:
-                        steps.append("❌ The answer is not sufficient.")
-                        steps.append("⏳ Improving the current response...")
-                else:
-                    last_node = node
-                    if "current_answer" in changes:
-                        answer = changes["current_answer"]
-                        steps.clear()
-                        steps.append(f"{answer}")
-                        steps.append("⏳ Checking the answer...")
-                    else:
-                        steps.append("⚠️ The API step is not implemented yet.")
+                        response_iterations = changes["response_iterations"]
+                        if response_iterations >= 3:
+                            steps.append("✅ The answer is sufficient.")
+                        else:
+                            steps.append("❌ The answer is not sufficient.")
+                            steps.append("⏳ Improving the current response...")
+                else: # on others nodes, only the attribute `current_answer` of the state is modified.
+                    answer = changes["current_answer"]
+                    steps.clear()
+                    steps.append(f"{answer}")
+                    steps.append("⏳ Checking the answer...")
 
                 yield history + [thought()]
-
-        if not sufficient:
-            answer = f"{answer}"
 
         yield history + [thought("done"), {"role": "assistant", "content": answer}]
 
