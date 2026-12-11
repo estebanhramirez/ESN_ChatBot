@@ -14,10 +14,10 @@ from langgraph.graph import StateGraph, START, END
 logger = logging.getLogger(__name__)
 
 SUFFICIENCY_SYSTEM_PROMPT = """You are a router for a question-answering assistant.
-You receive a conversation and a first draft answer written WITHOUT access to any data.
+You receive a summary of a conversation and a first draft answer written WITHOUT access to any data.
 Decide whether the draft can be shown as-is (done), or needs data from a knowledge base (rag) or an events API (api).
 
-First, identify the topic of the user's LATEST message (not the draft):
+First, identify the user's intention from the summary:
 - PARTNERSHIPS: partner companies, discounts, offers, deals, conditions, eligibility.
 - EVENTS: event titles, dates, schedules, locations, registration, availability.
 - OTHER: anything else, including greetings, thanks, and general knowledge.
@@ -29,15 +29,15 @@ If the topic is OTHER but the draft admits uncertainty or states specific facts 
 
 Respond with exactly one word: rag, api or done. No explanation, no punctuation."""
 
-SUFFICIENCY_USER_TEMPLATE = """<conversation>
-{conversation}
-</conversation>
+SUFFICIENCY_USER_TEMPLATE = """<summary>
+{summary}
+</summary>
 
 <draft_answer>
 {answer}
 </draft_answer>
 
-Which label applies? Reply with one word: `rag`, `api` or `done`."""
+Which label applies? Reply with one word: rag, api or done."""
 
 
 
@@ -107,7 +107,7 @@ class AgentWorkflow:
         messages = [
             ("system", SUFFICIENCY_SYSTEM_PROMPT),
             ("human", SUFFICIENCY_USER_TEMPLATE.format(
-                conversation=state["user_input"],
+                summary=state["user_intention"],
                 answer=state["current_answer"],
             )),
         ]
@@ -128,7 +128,8 @@ class AgentWorkflow:
 
 
     async def _determine_user_intention(self, state: AgentState) -> dict:
-        prompt = f"What is the user looking for, according to: {state['user_input']}?"
+        prompt = f"What is the user looking for, according to their sequence of messages: '{". ".join([state['user_input'][i] for i in range(len(state['user_input'])) if i%2 == 0])}'?"
+        print(f"SEQUENCE OF USER MESSAGES: {prompt}")
         response = await self.llm.ainvoke(prompt)
         print(f"USER INTENTION: {response.content}")
         return {"user_intention": response.content}
