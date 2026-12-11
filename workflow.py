@@ -121,16 +121,17 @@ class AgentWorkflow:
 
 
     async def _generate_raw_answer(self, state: AgentState) -> dict:
-        prompt = (f"Respond to: '{state['user_input'][-1]}', using this information: {" ".join(state['user_input'][:-1])}. Let me know if you need more information to answer.")
+        prompt = (f"Respond to: '{state['user_input'][-1]}', using this information: {". ".join(state['user_input'][:-1])}. Let me know if you need more information to answer.")
         response = await self.llm.ainvoke(prompt)
         return {"current_answer": response.content}
 
 
     async def _generate_RAG_answer(self, state: AgentState) -> dict:
         print(f"RAG_CONVERSATION: {state['user_input']}")
-        result = await self.client.call_tool("retrieve_partner_info", {"query": state['user_input'][-1], "intent": "unknown"})
+        result = await self.client.call_tool("retrieve_partner_info", {"query": ". ".join(state['user_input']), "intent": "unknown"})
         data = "\n".join(c.text for c in result.content if hasattr(c, "text"))
-        prompt = (f"Respond to: '{state['user_input'][-1]}', using this conversation: {state['user_input'][:-1]} and the following retrieved data: {data}")
+        print(data)
+        prompt = (f"Respond to: '{state['user_input'][-1]}', based on this conversation: {". ".join(state['user_input'][:-1])} and this retrieved data: {data}")
         response = await self.llm.ainvoke(prompt)
         return {"current_answer": response.content}
 
