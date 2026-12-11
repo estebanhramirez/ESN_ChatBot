@@ -7,7 +7,7 @@ import requests
 from datetime import datetime, timezone
 from dotenv import load_dotenv
 from typing import TypedDict, List
-from langgraph.graph import StateGraph, END
+from langgraph.graph import StateGraph, START, END
 
 
 
@@ -44,6 +44,7 @@ Which label applies? Reply with one word: `rag`, `api` or `done`."""
 class AgentState(TypedDict):
     user_input: List[str]
     current_answer: str
+    user_intention: str
     next_node: str
     response_iterations: int
 
@@ -63,12 +64,16 @@ class AgentWorkflow:
 
         # Nodes
         workflow.add_node("raw_answer", self._generate_raw_answer)
+        workflow.add_node("user_intention", self._determine_user_intention)
         workflow.add_node("check_sufficiency", self._check_sufficiency)
         workflow.add_node("RAG_answer", self._generate_RAG_answer)
         workflow.add_node("API_answer", self._generate_API_answer)
 
         # Edges
-        workflow.add_edge("raw_answer", "check_sufficiency")
+        workflow.add_edge(START, "raw_answer")
+        workflow.add_edge(START, "user_intention")
+
+        workflow.add_edge(["raw_answer", "user_intention"], "check_sufficiency")
         workflow.add_edge("RAG_answer", "check_sufficiency")
         workflow.add_edge("API_answer", "check_sufficiency")
         workflow.add_conditional_edges(
@@ -80,10 +85,6 @@ class AgentWorkflow:
                 "done": END
             },
         )
-
-        # Entry point
-        workflow.set_entry_point("raw_answer")
-
         return workflow.compile()
 
 
@@ -126,9 +127,16 @@ class AgentWorkflow:
         return {"current_answer": response.content}
 
 
+    async def _determine_user_intention(self, state: AgentState) -> dict:
+        prompt = f"What is the user looking for, according to: {state['user_input']}?"
+        response = await self.llm.ainvoke(prompt)
+        print(f"USER INTENTION: {response.content}")
+        return {"user_intention": response.content}
+
+
     async def _generate_RAG_answer(self, state: AgentState) -> dict:
         print(f"RAG_CONVERSATION: {state['user_input']}")
-        result = await self.client.call_tool("retrieve_partner_info", {"query": ". ".join(state['user_input']), "intent": "unknown"})
+        result = await self.client.call_tool("retrieve_partner_info", {"query": state['user_intention'], "intent": "unknown"})
         data = "\n".join(c.text for c in result.content if hasattr(c, "text"))
         print(data)
         prompt = (f"Respond to: '{state['user_input'][-1]}', based on this conversation: {". ".join(state['user_input'][:-1])} and this retrieved data: {data}")

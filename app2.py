@@ -50,6 +50,7 @@ class App():
         state = {
             "user_input": [text_of(m["content"]) for m in history if not (m.get("metadata") or {}).get("title")],
             "current_answer": "",
+            "user_intention": "",
             "next_node": "",
             "response_iterations": 0
         }
@@ -72,10 +73,13 @@ class App():
                             steps.append("❌ The answer is not sufficient.")
                             steps.append("⏳ Improving the current response...")
                 else: # on others nodes, only the attribute `current_answer` of the state is modified.
-                    answer = changes["current_answer"]
-                    steps.clear()
-                    steps.append(f"{answer}")
-                    steps.append("⏳ Checking the answer...")
+                    if node == "user_intention":
+                        steps.append("⏳ Determining the user intention...")
+                    else:
+                        answer = changes["current_answer"]
+                        steps.clear()
+                        steps.append(answer)
+                        steps.append("⏳ Checking the answer...")
 
                 yield history + [thought()]
 
