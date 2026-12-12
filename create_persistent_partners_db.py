@@ -22,13 +22,14 @@ ESN_DISCOUNTS = [
         "provider": "Campus Bikes",
         "category": "Travel and Transport",
         "description": "Yes-Trips organizes trips for ESN sections and students. Yes-Trips organises trips to events and destinations everyone must see at least once in their lives such as Oktoberfest, King's Day, Carnival or various beautiful cities.",
-        "the_deal": "ESNcard holders enjoy: Discounted access to amazing trips and events. Free goodies to enhance your experience. Exclusive upgrades such as breakfast or drinks. Unforgettable experiences with fellow international students.",
+        "the_deal": "Receive 10 percent discount on the rental period.",
         "how_to": [
-            "Visit Yes-Trips website and choose your trip.",
-            "Register with your ESNcard to unlock discounts and freebies.",
-            "Enjoy your trip and all the extras included for ESNcard holders."
+            "Visit Campus Bikes website.",
+            "Reserve and pay for the bike at the regular rate.",
+            "Show your ESNcard when picking up the bike. The 10 percent discount is being registered.",
+            "Upon correct return of the bicycle, the discount will be automatically refunded together with the deposit."
         ],
-        "when_to_use": "Trips are available year-round. Check Yes-Trips website for upcoming events and destinations.",
+        "validity": "Trips are available year-round. Check Yes-Trips website for upcoming events and destinations.",
         "source": "https://campusbikes.nl/"
     },
     {

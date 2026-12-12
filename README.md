@@ -1,6 +1,11 @@
 # ESN_ChatBot
 Follow the instructions below to launch the chatbot.
 
+Workflow architecture:<br>
+
+Check this example:
+![workflow_architecture](readme/ESN-Chatbot.drawio.png) 
+
 
 ## 1. Create the project directory
 
