@@ -136,13 +136,12 @@ class AgentWorkflow:
 
 
     async def _generate_RAG_answer(self, state: AgentState) -> dict:
-        print(f"RAG_CONVERSATION: {state['user_input']}")
         result = await self.client.call_tool("retrieve_partner_info", {"query": state['user_intention'], "intent": "unknown"})
         data = "\n".join(c.text for c in result.content if hasattr(c, "text"))
-        print(data)
         prompt = (f"Respond to: '{state['user_input'][-1]}', based on this conversation: {". ".join(state['user_input'][:-1])} and this retrieved data: {data}")
         response = await self.llm.ainvoke(prompt)
-        return {"current_answer": response.content}
+        output_response = f"{response.content}.\n\nMore information can be found at: https://esntwente.nl/discounts/"
+        return {"current_answer": output_response}
 
 
     async def _generate_API_answer(self, state: AgentState) -> dict:
