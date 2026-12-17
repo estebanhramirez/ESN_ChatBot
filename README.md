@@ -141,7 +141,7 @@ Start the host app,  `app.py`:<br>
 <br>
 **Command `[Command Prompt]`:**
 ```
-python "~/<prefix_path>/<project_name>/Repo/app2.py"
+python "~/<prefix_path>/<project_name>/Repo/app.py"
 ```
 
 <br>
