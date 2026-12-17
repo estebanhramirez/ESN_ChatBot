@@ -140,21 +140,16 @@ class AgentWorkflow:
         data = "\n".join(c.text for c in result.content if hasattr(c, "text"))
         prompt = (f"Respond to: '{state['user_input'][-1]}', based on this conversation: {". ".join(state['user_input'][:-1])} and this retrieved data: {data}")
         response = await self.llm.ainvoke(prompt)
-        output_response = f"{response.content}.\n\nMore information can be found at: https://esntwente.nl/discounts/"
+        output_response = f"{response.content}\n\nMore information can be found at: https://esntwente.nl/discounts/"
         return {"current_answer": output_response}
 
 
     async def _generate_API_answer(self, state: AgentState) -> dict:
-        print("RETRIEVING EVENTS DATA FROM THE API...")
-        print(f"API_CONVERSATION: {state['user_input']}")
         load_dotenv()
         API_KEY = os.getenv('x-api-key')
         BASE_URL = "https://apis.orbi.io/v1/departments"
 
-        headers = {
-            "x-api-key": API_KEY,
-            "accept": "application/json"
-        }
+        headers = {"x-api-key": API_KEY, "accept": "application/json"}
 
         start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
         from_ms = int(start.timestamp() * 1000)
@@ -177,4 +172,5 @@ class AgentWorkflow:
         prompt = (f"Respond to: '{state['user_input'][-1]}', using this conversation: {state['user_input'][:-1]} and the following retrieved data: {events_list}")
         response = await self.llm.ainvoke(prompt)
 
-        return {"current_answer": response.content}
+        output_response = f"{response.content}\n\nMore information can be found at: https://orbi.io/organizations/esn-twente.K6vjPg2E2Xsc8Y8g"
+        return {"current_answer": output_response}
