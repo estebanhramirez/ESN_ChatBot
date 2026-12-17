@@ -39,6 +39,8 @@ SUFFICIENCY_USER_TEMPLATE = """<summary>
 
 Which label applies? Reply with one word: rag, api or done."""
 
+GENERAL_KNOWLEDGE = "ESN stands for 'Erasmus Student Network'. ESN Twente has 6 local partners in Enschede, 19 National Partners in The Netherlands, and 19 international partners."
+
 
 
 class AgentState(TypedDict):
@@ -122,7 +124,7 @@ class AgentWorkflow:
 
 
     async def _generate_raw_answer(self, state: AgentState) -> dict:
-        prompt = (f"Respond to: '{state['user_input'][-1]}', using this information: {". ".join(state['user_input'][:-1])}. Let me know if you need more information to answer.")
+        prompt = (f"Respond to: '{state['user_input'][-1]}', using this information: {". ".join(state['user_input'][:-1])} and {GENERAL_KNOWLEDGE}. Let me know if you need more information to answer.")
         response = await self.llm.ainvoke(prompt)
         return {"current_answer": response.content}
 
