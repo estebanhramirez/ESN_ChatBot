@@ -3,12 +3,12 @@
 # ==========================================================================================================
 
 import asyncio
-import json
 import os
 import gradio as gr
 import uvicorn
 
 
+from workflow import AgentWorkflow
 from fastapi import FastAPI
 from langchain_ollama import ChatOllama
 from mcp_clients.base_http_client import MCPHTTPClient
@@ -20,124 +20,85 @@ from mcp_clients.base_http_client import MCPHTTPClient
 # ==========================================================================================================
 
 class App():
-    """GUI client application that extends the base HTTP client with Gradio interface."""
 
     def __init__(self, server_url: str, roots_dir: str):
         self.server_url = server_url
         self.roots_dir = roots_dir
 
-        self.tools_cache = []
-        self.prompts_cache = []
-
         self.client = None
+        self.agent = None
 
         self.llm = ChatOllama(model=os.environ.get("OLLAMA_MODEL", "llama3.2:3b"), base_url="http://127.0.0.1:11434")
+        self.reasoning_llm = ChatOllama(model=os.environ.get("OLLAMA_REASONING_MODEL", "phi4-mini:3.8b"), base_url="http://127.0.0.1:11434")
 
 
-    async def user_intention_node(self, state: dict) -> dict:
-        prompt = f"""
-        From the message: {state['user_input']}, determine whether the user's wants to know:
-            "the_deal": the exact discounts.
-            "how_to": instructions on how to get the discounts.
-            "when_to_use": validity of the discounts.
-        Respond only with the specific keyword (one of the above).
-        """
-        response = await self.llm.ainvoke(prompt)
-
-        if "the_deal" in response.content.lower():
-            state["user_intent"] = "the_deal"
-        elif "how_to" in response.content.lower():
-            state["user_intent"] = "how_to"
-        elif "when_to_use" in response.content.lower():
-            state["user_intent"] = "when_to_use"
-        else:
-            state["user_intent"] = "unknown"
+    def add_user_message(self, message: str, history: list):
+        return "", history + [{"role": "user", "content": message}]
 
 
-    async def prompt_generating_node(self, state: dict) -> dict:
-        prompt = f"What is the user looking for, according to: {state['user_input']}?"
-        response = await self.llm.ainvoke(prompt)
-
-        state["rag_prompt"] = f"{response.content}"
-
-
-    async def retrieve_partner_info_node(self, state: dict) -> dict:
-        result = await self.client.call_tool("retrieve_partner_info", {"query": state["rag_prompt"], "intent": state["user_intent"]})
-
-        state["retrieved_partners"] = result.content
-
-
-    def build_rag_prompt(self, state: dict) -> str:
-        if state['user_intent'] == "unknown":
-            data = state['retrieved_partners']
-        else:
-            raw_data = json.loads(state['retrieved_partners'][0].text)
-            data = raw_data[state['user_intent']]
-
-        return f"QUERY: {state['user_input'][-1]}; HISTORY: {state['user_input'][:-1]}; RETRIEVED DATA: {data}"
-
-    async def rag_node(self, state: dict):
-        prompt = self.build_rag_prompt(state)
-        print(f"RAG PROMPT: {prompt}")
-
-        partial = ""
-        async for chunk in self.llm.astream(prompt):
-            partial += chunk.content
-            state["rag_response"] = partial
-            yield partial
-
-
-    async def run_agentic_workflow(self, msg_input: str, history: list):
-        history = history + [{"role": "user", "content": msg_input}]
-        steps = []
+    async def run_agentic_workflow(self, history: list):
+        steps = ["⏳ Drafting a response..."]
 
         def thought(status="pending"):
-            return {"role": "assistant", "content": "\n\n".join(steps),
-                    "metadata": {"title": "🧠 Steps", "status": status}}
+            return {"role": "assistant", "content": "\n\n".join(steps), "metadata": {"title": "🧠 Reasoning...", "status": status}}
+
+        def text_of(content):
+            if isinstance(content, list):
+                return " ".join(b.get("text", "") for b in content if isinstance(b, dict))
+            return content
 
         state = {
-            # skip the "Steps" bubbles from previous turns
-            "user_input": [m["content"] for m in history
-                           if not (m.get("metadata") or {}).get("title")],
-            "user_intent": "",
-            "rag_prompt": "",
-            "retrieved_partners": {},
-            "rag_response": "",
-            "workflow_step": "start"
+            "user_input": [text_of(m["content"]) for m in history if not (m.get("metadata") or {}).get("title")],
+            "current_answer": "",
+            "user_intention": "",
+            "next_node": "",
+            "response_iterations": 0
         }
-
-        steps.append("⏳ Analyzing your question...")
         yield history + [thought()]
 
-        await asyncio.gather(
-            self.user_intention_node(state),
-            self.prompt_generating_node(state),
-        )
-        steps.append(f"**Intent:** {state['user_intent']}")
-        steps.append(f"**Search query:** {state['rag_prompt']}")
-        steps.append("⏳ Retrieving partner info...")
-        yield history + [thought()]
+        answer = ""
+        async for update in self.agent.compiled_workflow.astream(state, stream_mode="updates"):
+            for node, changes in update.items():
+                steps.pop()  # remove the ⏳ line
 
-        await self.retrieve_partner_info_node(state)
-        retrieved = "\n".join(getattr(c, "text", str(c)) for c in state["retrieved_partners"])
-        steps.append(f"**Retrieved data:**\n{retrieved[:500]}")
-        steps.append("⏳ Generating answer...")
-        yield history + [thought()]
+                if node == "check_sufficiency": # on the `check_sufficiency` node, only the attributes `next_node` and `response_iterations` of the state are modified.
+                    next_node = changes["next_node"]
+                    if next_node == "done":
+                        steps.append("✅ The answer is sufficient.")
+                    else:
+                        response_iterations = changes["response_iterations"]
+                        if response_iterations >= 3:
+                            steps.append("✅ The answer is sufficient.")
+                        else:
+                            steps.append("❌ The answer is not sufficient.")
+                            steps.append("⏳ Improving the current response...")
+                else: # on others nodes, only the attribute `current_answer` of the state is modified.
+                    if node == "user_intention":
+                        steps.append("⏳ Determining the user intention...")
+                    else:
+                        answer = changes["current_answer"]
+                        steps.clear()
+                        steps.append(answer)
+                        steps.append("⏳ Checking the answer...")
 
-        async for partial in self.rag_node(state):
-            yield history + [thought("done"), {"role": "assistant", "content": partial}]
+                yield history + [thought()]
+
+        yield history + [thought("done"), {"role": "assistant", "content": answer}]
 
 
     async def create_interface(self):
         self.client = MCPHTTPClient(server_url=self.server_url, roots_dir=self.roots_dir)
         await self.client.connect()
+        self.agent = AgentWorkflow(client=self.client, llm=self.llm, reasoning_llm=self.reasoning_llm)
 
         with gr.Blocks(title="MCP HTTP Client") as interface:
             gr.Markdown("Chatbot")
             chat = gr.Chatbot(height=400)
             msg_input = gr.Textbox(label="Enter your message", placeholder='Message')
 
-            msg_input.submit(self.run_agentic_workflow, inputs=[msg_input, chat], outputs=[chat]).then(lambda: "", None, [msg_input])
+            msg_input.submit(
+                self.add_user_message, [msg_input, chat], [msg_input, chat], queue=False
+            ).then(self.run_agentic_workflow, chat, chat)
 
         return (interface)
 

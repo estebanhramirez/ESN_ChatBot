@@ -30,6 +30,7 @@ ESN_DISCOUNTS = [
             "Upon correct return of the bicycle, the discount will be automatically refunded together with the deposit."
         ],
         "validity": "Trips are available year-round. Check Yes-Trips website for upcoming events and destinations.",
+        "terms_and_conditions": "",
         "source": "https://campusbikes.nl/"
     },
     {
