@@ -17,21 +17,90 @@ from sentence_transformers import SentenceTransformer
 # Global Constants
 # ==========================================================================================================
 
-ESN_DISCOUNTS = [
+ESN_PARTNERSHIPS = [
     {
         "provider": "Campus Bikes",
         "category": "Travel and Transport",
-        "description": "Yes-Trips organizes trips for ESN sections and students. Yes-Trips organises trips to events and destinations everyone must see at least once in their lives such as Oktoberfest, King's Day, Carnival or various beautiful cities.",
-        "the_deal": "Receive 10 percent discount on the rental period.",
+        "description": "Campus Bikes is a 'bicycle as a service' company; members receive a fully functional bicycle for their own use for a monthly subscription fee.",
+        "the_deal": "Receive 10 percent discount on the rental period, by showing your physical ESNcard at the store.",
         "how_to": [
             "Visit Campus Bikes website.",
             "Reserve and pay for the bike at the regular rate.",
             "Show your ESNcard when picking up the bike. The 10 percent discount is being registered.",
             "Upon correct return of the bicycle, the discount will be automatically refunded together with the deposit."
         ],
-        "validity": "Trips are available year-round. Check Yes-Trips website for upcoming events and destinations.",
-        "terms_and_conditions": "",
-        "source": "https://campusbikes.nl/"
+        "valid_from": "27th April 2026",
+        "valid_until": "1th July 2027",
+        "terms_and_conditions": "Discounts only apply to valid ESNcard holders (valid ESNcards are valid for 12 months since the date displayed in the card). The card has to be presented physically.",
+        "link_to": "https://campusbikes.nl/"
+    },
+    {
+        "provider": "House of Barbers",
+        "category": "Services",
+        "description": "With over 8 years of experience, it was time to create something of our own. Welcome to House of Barbers. A team of three passionate barbers, bringing together precision, quality and personal service. Expect premium grooming, great vibes and an atmosphere that makes every visit an experience.",
+        "the_deal": "Receive a 7 EUR discount in cash transactions and 5 EUR discount when paying with card, by showing your physical ESNcard at the store.",
+        "how_to": [
+            "Go to the Knipklok website: https://knipklok.nl/",
+            "Search for 'House of Barbers'.",
+            "Select the type of haircut you want to book",
+            "When entering your personal details for the reservation, include the keyword 'Student', after your name.",
+            "Receive 7 EUR discount when paying with cash and 5 EUR discount when paying with card."
+        ],
+        "valid_from": "14th December 2026",
+        "valid_until": "14th December 2027",
+        "terms_and_conditions": "Discounts only apply to valid ESNcard holders (valid ESNcards are valid for 12 months since the date displayed in the card). The card has to be presented physically.",
+        "link_to": "https://houseofbarbersenschede.nl/"
+    },
+    {
+        "provider": "TheQuickSport",
+        "category": "Sports",
+        "description": "TheQuickSport helps you find and join pickup team sports near you, or host your own game: volleyball, football, basketball, padel and more, in the Netherlands and across the German border. No club needed. Our partners are Rigtersbleek, ESN Twente, Sportaal Enschede, Saxion University of Applied Sciences and Vasata.",
+        "the_deal": "Receive a 10 percent discount on jointly and independently organized events, by entering your ESNcard number into your personal digital wallet in TheQuickSport.",
+        "how_to": [
+            "Create an account in the TheQuickSport's website: https://thequicksport.com/signup",
+            "Sign in with your username in the TheQuickSport's website (https://thequicksport.com/login)",
+            "Go to the 'Top-up' section, next to 'Profile' (https://thequicksport.com/wallet)",
+            "Go to the bottom of the wallet page.",
+            "Click option 'ESNcard', next to 'Activate Promocode'. Then, insert your ESNcard details."
+        ],
+        "valid_from": "16th October 2026",
+        "valid_until": "16th October 2027",
+        "terms_and_conditions": "Discounts only apply to valid ESNcard holders (valid ESNcards are valid for 12 months since the date displayed in the card).",
+        "link_to": "https://thequicksport.com/"
+    },
+    {
+        "provider": "StayScout",
+        "category": "Housing",
+        "description": "Stay Scout is a housing finder company; members receive access to an online tool to find housing in the Netherlands for weekly and monthly subscription fees.",
+        "the_deal": "Receive 10 percent discount on your first subscription in StayScout's website, with a discount code provided by ESN Twente in its newsletter.",
+        "how_to": [
+            "Receive your discount code throught ESN Twente's newsletter.",
+            "Create an account in StayScout's website: https://usestayscout.com/",
+            "Log-in with your account in StayScout (https://usestayscout.com/auth/login).",
+            "Set your preferences in the dashboard and proceed to activate your bot (https://usestayscout.com/dashboard).",
+            "Select your subscription and continue to payment (https://usestayscout.com/subscription)",
+            "Click the button 'Add promotion code', under the Subtotal amount.",
+            "Insert the discount code provided by ESN Twente."
+        ],
+        "valid_from": "5th May 2026",
+        "valid_until": "1th July 2027",
+        "terms_and_conditions": "Discounts only apply to valid ESNcard holders (valid ESNcards are valid for 12 months since the date displayed in the card)",
+        "link_to": "https://usestayscout.com/"
+    },
+    {
+        "provider": "Picasso Events",
+        "category": "Events",
+        "description": "Picasso Events is an event organizer founded by students and organizes parties for students throughout the Netherlands.",
+        "the_deal": "Receive specific discounts announced before the date of the party. Discount are not pre-defined.",
+        "how_to": [
+            "Follow ESN Twente's Social Networks",
+            "Stay tuned to ESN Twente's social networks",
+            "Check ESN Twente's social networks periodically for the announced discounts."
+        ],
+        "valid_from": "31th August 2026",
+        "valid_until": "31th August 2027",
+        "terms_and_conditions": "Discounts only apply to valid ESNcard holders (valid ESNcards are valid for 12 months since the date displayed in the card)",
+        "link_to": "https://www.instagram.com/picassoevents_nl/"
     },
     {
         "partner_name": "Yes-Trips",
