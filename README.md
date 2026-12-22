@@ -94,19 +94,23 @@ Install OLlama in your local laptop<br>
 irm https://ollama.com/install.ps1 | iex
 ```
 
-### 3.2. Download the model
-Download the model `llama3.2:3b` using Ollama's `pull` command:<br>
+### 3.2. Download the models
+Download the models `llama3.2:3b` and `phi4-mini:3.8b` using Ollama's `pull` command:<br>
 <br>
 **Command `[Command Prompt | PowerShell]`:**
 ```
 ollama pull llama3.2:3b
 ```
-To check that the model was downloaded, list the models downloaded using Ollama's `list` command:<br>
+```
+ollama pull phi4-mini:3.8b
+```
+To check if the models were successfully downloaded, list the models available in Ollama using Ollama's `list` command:<br>
 <br>
 **Command `[Command Prompt | PowerShell]`:**
 ```
 ollama list
 ```
+You should be able to see names `llama3.2:3b` and `phi4-mini:3.8b` in two separate rows.
 
 ### 3.3. Start the Ollama HTTP Server/API
 Launch the Ollama app. We will use it later to run the LLMs locally:<br>
