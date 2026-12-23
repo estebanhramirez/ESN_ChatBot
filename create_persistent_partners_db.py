@@ -411,6 +411,23 @@ ESN_PARTNERSHIPS = [
         "valid_until": "15th December 2026",
         "terms_and_conditions": "The voucher is valid for travel dates between 15.09.2026 and 15.12.2026.",
         "link_to": "https://esncard.org/discount/flixbus-1"
+    },
+    {
+        "provider": "Worldpackers",
+        "category": "Accommodation",
+        "description": "Travel the world, discover new cultures and make meaningful connections! Worldpackers connects travellers with hosts around the world through volunteering and work-exchange opportunities, allowing you to explore new destinations, develop new skills and experience local cultures in a unique way. Whether you're travelling solo or with friends, find opportunities that match your interests and make your next adventure more meaningful.",
+        "the_deal": "ESNcard holders enjoy exclusive benefits on Worldpackers memberships: 3 months free on the Solo Trips membership plan. 10 percent discount on all other Worldpackers membership plans: Solo Pack Solo Pack Plus Couples/Friends Trips Couples/Friends Pack Couples/Friends Pack Plus Access to volunteering and work-exchange opportunities with hosts worldwide. Discover new destinations, gain experience, develop skills and connect with local communities.",
+        "how_to": [
+            "Log in with your ESNcard account on ESNcard.org.",
+            "Access the Worldpackers benefit and retrieve your exclusive voucher code under the 'Claim Voucher Button'.",
+            "Choose your preferred Worldpackers membership plan.",
+            "Apply the corresponding voucher code during the membership registration or checkout process.",
+            "Enjoy your Worldpackers membership and start planning your next adventure!"
+        ],
+        "valid_from": "1th January 2027",
+        "valid_until": "31th January 2028",
+        "terms_and_conditions": "This offer is exclusively available to valid ESNcard holders and applies to Worldpackers membership plans as specified above. The three-month free membership benefit applies to the Solo Trips plan, while the 10 percent discount applies to the other five membership plans.",
+        "link_to": "https://esncard.org/discount/worldpackers"
     }
 ]
 
