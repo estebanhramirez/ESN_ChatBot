@@ -416,7 +416,7 @@ ESN_PARTNERSHIPS = [
         "provider": "Worldpackers",
         "category": "Accommodation",
         "description": "Travel the world, discover new cultures and make meaningful connections! Worldpackers connects travellers with hosts around the world through volunteering and work-exchange opportunities, allowing you to explore new destinations, develop new skills and experience local cultures in a unique way. Whether you're travelling solo or with friends, find opportunities that match your interests and make your next adventure more meaningful.",
-        "the_deal": "ESNcard holders enjoy exclusive benefits on Worldpackers memberships: 3 months free on the Solo Trips membership plan. 10 percent discount on all other Worldpackers membership plans: Solo Pack Solo Pack Plus Couples/Friends Trips Couples/Friends Pack Couples/Friends Pack Plus Access to volunteering and work-exchange opportunities with hosts worldwide. Discover new destinations, gain experience, develop skills and connect with local communities.",
+        "the_deal": "ESNcard holders enjoy exclusive benefits on Worldpackers memberships: 3 months free on the Solo Trips membership plan. 10 percent discount on all other Worldpackers membership plans: Solo Pack. Solo Pack Plus. Couples/Friends Trips. Couples/Friends Pack. Couples/Friends Pack Plus. Access to volunteering and work-exchange opportunities with hosts worldwide. Discover new destinations, gain experience, develop skills and connect with local communities.",
         "how_to": [
             "Log in with your ESNcard account on ESNcard.org.",
             "Access the Worldpackers benefit and retrieve your exclusive voucher code under the 'Claim Voucher Button'.",
@@ -428,6 +428,22 @@ ESN_PARTNERSHIPS = [
         "valid_until": "31th January 2028",
         "terms_and_conditions": "This offer is exclusively available to valid ESNcard holders and applies to Worldpackers membership plans as specified above. The three-month free membership benefit applies to the Solo Trips plan, while the 10 percent discount applies to the other five membership plans.",
         "link_to": "https://esncard.org/discount/worldpackers"
+    },
+    {
+        "provider": "Bounce",
+        "category": "Services",
+        "description": "Exploring a new city? Don't let your luggage slow you down! Whether you're travelling between destinations, arriving before check-in or making the most of your last day abroad, Bounce makes it easy to store your luggage safely and explore hands-free. With thousands of luggage storage locations worldwide, you can drop off your bags and enjoy your trip without carrying them around.",
+        "the_deal": "ESNcard holders enjoy: 10 percent discount on luggage storage bookings with Bounce. Convenient luggage storage locations in cities around the world. More freedom to explore cities without carrying your bags. A simple and convenient way to store your luggage while travelling.",
+        "how_to": [
+            "Log in with your ESNcard account.",
+            "Access your exclusive Bounce discount through the ESNcard offer page.",
+            "Follow the promotional link or use the provided discount code when booking with Bounce.",
+            "Drop off your luggage and enjoy exploring hands-free!"
+        ],
+        "valid_from": "",
+        "valid_until": "",
+        "terms_and_conditions": "The 10 percent discount applies to eligible luggage storage bookings made through Bounce using the designated ESNcard promotional link or discount code. Please check the booking conditions and availability on the Bounce platform.",
+        "link_to": "https://esncard.org/discount/bounce"
     }
 ]
 
