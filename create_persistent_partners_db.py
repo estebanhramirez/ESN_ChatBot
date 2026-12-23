@@ -491,10 +491,9 @@ def index_partners_by_content():
 
     for i, r in enumerate(files):
         content = (
-            f"partner: {r.get('provider', "")}\n"
-            f"description: {r.get('category', "")}\n"
-            f"discount: {r.get('description', "")}\n"
-            f"reference: {r.get('link_to', "")}\n"
+            f"provider: {r.get('provider', "")}\n"
+            f"discount category: {r.get('category', "")}\n"
+            f"description: {r.get('description', "")}\n"
         )
 
         docs.append(
@@ -507,6 +506,7 @@ def index_partners_by_content():
                     "valid_from": r.get("valid_from", ""),
                     "valid_until": r.get("valid_until", ""),
                     "terms_and_conditions": r.get("terms_and_conditions", ""),
+                    "link_to": r.get('link_to', "")
                 },
             )
         )
