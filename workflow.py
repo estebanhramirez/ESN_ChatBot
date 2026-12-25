@@ -44,7 +44,7 @@ GENERAL_KNOWLEDGE = "ESN stands for 'Erasmus Student Network'. ESN Twente has 6 
 
 
 class AgentState(TypedDict):
-    user_input: List[str]
+    chat_history: List[str]
     current_answer: str
     user_intention: str
     next_node: str
@@ -124,13 +124,13 @@ class AgentWorkflow:
 
 
     async def _generate_raw_answer(self, state: AgentState) -> dict:
-        prompt = (f"Respond to: '{state['user_input'][-1]}', using this information: {". ".join(state['user_input'][:-1])} and {GENERAL_KNOWLEDGE}. Let me know if you need more information to answer.")
+        prompt = (f"Respond to: '{state['chat_history'][-1]}', using this information: {state['chat_history'][:-1]} and {GENERAL_KNOWLEDGE}. Let me know if you need more information to answer.")
         response = await self.llm.ainvoke(prompt)
         return {"current_answer": response.content}
 
 
     async def _determine_user_intention(self, state: AgentState) -> dict:
-        prompt = f"What is the user looking for, according to their sequence of messages: '{". ".join([state['user_input'][i] for i in range(len(state['user_input'])) if i%2 == 0])}'?"
+        prompt = f"What is the user looking for, according to their sequence of messages: '{[state['chat_history'][i] for i in range(len(state['chat_history'])) if i%2 == 0]}'?"
         print(f"SEQUENCE OF USER MESSAGES: {prompt}")
         response = await self.llm.ainvoke(prompt)
         print(f"USER INTENTION: {response.content}")
@@ -140,7 +140,7 @@ class AgentWorkflow:
     async def _generate_RAG_answer(self, state: AgentState) -> dict:
         result = await self.client.call_tool("retrieve_partner_info", {"query": state['user_intention'], "intent": "unknown"})
         data = "\n".join(c.text for c in result.content if hasattr(c, "text"))
-        prompt = (f"Respond to: '{state['user_input'][-1]}', based on this conversation: {". ".join(state['user_input'][:-1])} and this retrieved data: {data}")
+        prompt = (f"Respond to: '{state['chat_history'][-1]}', based on this conversation: {state['chat_history'][:-1]} and this retrieved data: {data}")
         response = await self.llm.ainvoke(prompt)
         output_response = f"{response.content}\n\nMore information can be found at: https://esntwente.nl/discounts/"
         return {"current_answer": output_response}
@@ -171,7 +171,7 @@ class AgentWorkflow:
             event_info = f"TITLE: {event['title']}. DESCRIPTION: {event['description']}. LOCATION: {event['location']}"
             events_list.append(event_info)
 
-        prompt = (f"Respond to: '{state['user_input'][-1]}', using this conversation: {state['user_input'][:-1]} and the following retrieved data: {events_list}")
+        prompt = (f"Respond to: '{state['chat_history'][-1]}', using this conversation: {state['chat_history'][:-1]} and the following retrieved data: {events_list}")
         response = await self.llm.ainvoke(prompt)
 
         output_response = f"{response.content}\n\nMore information can be found at: https://orbi.io/organizations/esn-twente.K6vjPg2E2Xsc8Y8g"

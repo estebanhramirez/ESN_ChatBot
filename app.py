@@ -49,7 +49,7 @@ class App():
             return content
 
         state = {
-            "user_input": [text_of(m["content"]) for m in history if not (m.get("metadata") or {}).get("title")],
+            "chat_history": [{"role": m["role"], "content": text_of(m["content"])} for m in history if not (m.get("metadata") or {}).get("title")],
             "current_answer": "",
             "user_intention": "",
             "next_node": "",
