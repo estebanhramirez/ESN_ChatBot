@@ -11,6 +11,7 @@ import uvicorn
 from workflow import AgentWorkflow
 from fastapi import FastAPI
 from langchain_ollama import ChatOllama
+from langchain_core.messages import AIMessageChunk
 from mcp_clients.base_http_client import MCPHTTPClient
 
 
@@ -57,8 +58,25 @@ class App():
         yield history + [thought()]
 
         answer = ""
-        async for update in self.agent.compiled_workflow.astream(state, stream_mode="updates"):
-            for node, changes in update.items():
+        partial, message_id = "", None
+        async for mode, data in self.agent.compiled_workflow.astream(state, stream_mode=["updates", "messages"]):
+
+            if mode == "messages":
+                chunk, metadata = data
+                # Skip tool messages and the nodes that don't write the answer
+                if (not isinstance(chunk, AIMessageChunk)
+                        or metadata["langgraph_node"] in ("user_intention", "check_sufficiency")):
+                    continue
+
+                if chunk.id != message_id:   # a new LLM call has started
+                    partial, message_id = "", chunk.id
+                partial += text_of(chunk.content)
+
+                if partial:
+                    yield history + [{**thought(), "content": partial}]
+                continue
+
+            for node, changes in data.items():
                 steps.pop()  # remove the ⏳ line
 
                 if node == "check_sufficiency": # on the `check_sufficiency` node, only the attributes `next_node` and `response_iterations` of the state are modified.
