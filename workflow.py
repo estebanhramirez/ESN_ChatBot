@@ -70,12 +70,13 @@ class AgentWorkflow:
         workflow.add_node("check_sufficiency", self._check_sufficiency)
         workflow.add_node("RAG_answer", self._generate_RAG_answer)
         workflow.add_node("API_answer", self._generate_API_answer)
+        workflow.add_node("final_answer", self._generate_final_answer)
 
         # Edges
-        workflow.add_edge(START, "raw_answer")
         workflow.add_edge(START, "user_intention")
+        workflow.add_edge("user_intention", "raw_answer")
 
-        workflow.add_edge(["raw_answer", "user_intention"], "check_sufficiency")
+        workflow.add_edge("raw_answer", "check_sufficiency")
         workflow.add_edge("RAG_answer", "check_sufficiency")
         workflow.add_edge("API_answer", "check_sufficiency")
         workflow.add_conditional_edges(
@@ -84,9 +85,10 @@ class AgentWorkflow:
             {
                 "rag": "RAG_answer",
                 "api": "API_answer",
-                "done": END
+                "done": "final_answer"
             },
         )
+        workflow.add_edge("final_answer", END)
         return workflow.compile()
 
 
@@ -123,24 +125,24 @@ class AgentWorkflow:
         return {"next_node": decision, "response_iterations": state["response_iterations"] + 1}
 
 
-    async def _generate_raw_answer(self, state: AgentState) -> dict:
-        prompt = (f"Respond to: '{state['chat_history'][-1]}', using this information: {state['chat_history'][:-1]} and {GENERAL_KNOWLEDGE}. Let me know if you need more information to answer.")
-        response = await self.llm.ainvoke(prompt)
-        return {"current_answer": response.content}
-
-
     async def _determine_user_intention(self, state: AgentState) -> dict:
-        prompt = f"What is the user looking for, according to their sequence of messages: '{[state['chat_history'][i] for i in range(len(state['chat_history'])) if i%2 == 0]}'?"
+        prompt = f"What is the user looking for, according to the history of messages: '{[f"{state['chat_history'][i]["role"]}: {state['chat_history'][i]["content"]}" for i in range(len(state['chat_history']))]}'"
         print(f"SEQUENCE OF USER MESSAGES: {prompt}")
-        response = await self.llm.ainvoke(prompt)
+        response = await self.reasoning_llm.ainvoke(prompt)
         print(f"USER INTENTION: {response.content}")
         return {"user_intention": response.content}
+
+
+    async def _generate_raw_answer(self, state: AgentState) -> dict:
+        prompt = (f"Respond to: '{state['user_intention']}', using this information: {GENERAL_KNOWLEDGE}. Let me know if you need more information to answer.")
+        response = await self.llm.ainvoke(prompt)
+        return {"current_answer": response.content}
 
 
     async def _generate_RAG_answer(self, state: AgentState) -> dict:
         result = await self.client.call_tool("retrieve_partner_info", {"query": state['user_intention'], "intent": "unknown"})
         data = "\n".join(c.text for c in result.content if hasattr(c, "text"))
-        prompt = (f"Respond to: '{state['chat_history'][-1]}', based on this conversation: {state['chat_history'][:-1]} and this retrieved data: {data}")
+        prompt = (f"Respond to: '{state['user_intention']}', based on the following retrieved data: {data}. Let me know if you need more information to answer.")
         response = await self.llm.ainvoke(prompt)
         output_response = f"{response.content}\n\nMore information can be found at: https://esntwente.nl/discounts/"
         return {"current_answer": output_response}
@@ -171,8 +173,14 @@ class AgentWorkflow:
             event_info = f"TITLE: {event['title']}. DESCRIPTION: {event['description']}. LOCATION: {event['location']}"
             events_list.append(event_info)
 
-        prompt = (f"Respond to: '{state['chat_history'][-1]}', using this conversation: {state['chat_history'][:-1]} and the following retrieved data: {events_list}")
+        prompt = (f"Respond to: '{state['user_intention']}', based on the following retrieved data: {events_list}. Let me know if you need more information to answer.")
         response = await self.llm.ainvoke(prompt)
 
         output_response = f"{response.content}\n\nMore information can be found at: https://orbi.io/organizations/esn-twente.K6vjPg2E2Xsc8Y8g"
         return {"current_answer": output_response}
+
+
+    async def _generate_final_answer(self, state: AgentState) -> dict:
+        prompt = (f"Modify the following answer '{state['current_answer']}' to generate a user-friendly response.")
+        response = await self.llm.ainvoke(prompt)
+        return {"current_answer": response.content}
