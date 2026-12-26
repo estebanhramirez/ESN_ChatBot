@@ -49,7 +49,7 @@ class App():
             return content
 
         state = {
-            "chat_history": [{"role": m["role"], "content": text_of(m["content"])} for m in history if not (m.get("metadata") or {}).get("title")],
+            "chat_history": [{"role": m["role"], "content": text_of(m["content"])} for m in history if not (m.get("metadata") or {}).get("title")][-10:],
             "current_answer": "",
             "user_intention": "",
             "next_node": "",
@@ -112,11 +112,13 @@ class App():
         with gr.Blocks(title="MCP HTTP Client") as interface:
             gr.Markdown("Chatbot")
             chat = gr.Chatbot(height=400)
-            msg_input = gr.Textbox(label="Enter your message", placeholder='Message')
+            msg_input = gr.Textbox(label="Enter your message", placeholder='Message', max_length=2000)
 
             msg_input.submit(
                 self.add_user_message, [msg_input, chat], [msg_input, chat], queue=False
             ).then(self.run_agentic_workflow, chat, chat)
+        
+        interface.queue(max_size=1, default_concurrency_limit=1)
 
         return (interface)
 
