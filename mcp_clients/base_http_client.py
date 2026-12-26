@@ -38,17 +38,15 @@ class MCPHTTPClient:
         if self._connected:
             return
 
-        mcp_url = f"{self.server_url}/mcp" # FastMCP uses the endpoint `/mcp` for streamable HTTP by default.
-        read, write = await self.exit_stack.enter_async_context(
-            streamable_http_client(mcp_url)
-        )
-
-        self.session = await self.exit_stack.enter_async_context(
-            ClientSession(read, write)
-        )
-
-        await self.session.initialize()
-        self._connected = True
+        try:
+            mcp_url = f"{self.server_url}/mcp" # FastMCP uses the endpoint `/mcp` for streamable HTTP by default.
+            read, write = await self.exit_stack.enter_async_context(streamable_http_client(mcp_url))
+            self.session = await self.exit_stack.enter_async_context(ClientSession(read, write))
+            await self.session.initialize()
+            self._connected = True
+        except BaseException:
+            await self.cleanup()
+            raise
 
     # MCP Tools methods
     async def list_tools(self):
@@ -82,4 +80,9 @@ class MCPHTTPClient:
     # MCP Clean-up method
     async def cleanup(self):
         """Clean up resources and close HTTP connection."""
-        await self.exit_stack.aclose()
+        try:
+            await self.exit_stack.aclose()
+        finally:
+            self.session = None
+            self._connected = False
+            self._tools_cache = None
