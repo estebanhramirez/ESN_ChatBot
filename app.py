@@ -30,7 +30,13 @@ class App():
         self.agent = None
 
         self.llm = ChatOllama(model=os.environ.get("OLLAMA_MODEL", "llama3.2:3b"), base_url="http://127.0.0.1:11434", client_kwargs={"timeout": 120})
-        self.reasoning_llm = ChatOllama(model=os.environ.get("OLLAMA_REASONING_MODEL", "phi4-mini:3.8b"), base_url="http://127.0.0.1:11434", client_kwargs={"timeout": 120})
+        self.reasoning_llm = ChatOllama(
+            model=os.environ.get("OLLAMA_REASONING_MODEL", "phi4-mini:3.8b"),
+            base_url="http://127.0.0.1:11434",
+            temperature=0,
+            num_predict=5,
+            client_kwargs={"timeout": 120}
+        )
 
 
     def add_user_message(self, message: str, history: list):
