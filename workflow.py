@@ -134,7 +134,7 @@ class AgentWorkflow:
 
 
     async def _generate_raw_answer(self, state: AgentState) -> dict:
-        prompt = (f"Respond to: '{state['user_intention']}'. Let me know if you need more information to answer.")
+        prompt = (f"{state['user_intention']}. Let me know if you need more information to answer.")
         response = await self.llm.ainvoke(prompt)
         return {"current_answer": response.content}
 
@@ -142,7 +142,7 @@ class AgentWorkflow:
     async def _generate_RAG_answer(self, state: AgentState) -> dict:
         result = await self.client.call_tool("retrieve_partner_info", {"query": state['user_intention'], "intent": "unknown"})
         data = "\n".join(c.text for c in result.content if hasattr(c, "text"))
-        prompt = (f"Respond to: '{state['user_intention']}', based on the following retrieved data: {data}. Let me know if you need more information to answer.")
+        prompt = (f"{state['user_intention']}. Use the following retrieved data to give an informed answer: {data}. Let me know if you need more information.")
         response = await self.llm.ainvoke(prompt)
         output_response = f"{response.content}\n\nMore information can be found at: https://esntwente.nl/discounts/"
         return {"current_answer": output_response}
@@ -173,7 +173,7 @@ class AgentWorkflow:
             event_info = f"TITLE: {event['title']}. DESCRIPTION: {event['description']}. LOCATION: {event['location']}"
             events_list.append(event_info)
 
-        prompt = (f"Respond to: '{state['user_intention']}', based on the following retrieved data: {events_list}. Let me know if you need more information to answer.")
+        prompt = (f"{state['user_intention']}. Use the following data about events to give an informed answer: {events_list}. Let me know if you need more information.")
         response = await self.llm.ainvoke(prompt)
 
         output_response = f"{response.content}\n\nMore information can be found at: https://orbi.io/organizations/esn-twente.K6vjPg2E2Xsc8Y8g"
@@ -181,6 +181,6 @@ class AgentWorkflow:
 
 
     async def _generate_final_answer(self, state: AgentState) -> dict:
-        prompt = (f"Modify the following answer '{state['current_answer']}' to generate a user-friendly response. Output only the final answer. No explanation, no rationale.")
+        prompt = (f"Make the following answer '{state['current_answer']}' user-friendly. Output only the final answer. No explanation, no rationale.")
         response = await self.llm.ainvoke(prompt)
         return {"current_answer": response.content}
