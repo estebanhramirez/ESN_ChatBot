@@ -1,5 +1,8 @@
 # ESN_ChatBot
 This chatbot is available at: https://esntwente.nl/contact/ <br>
+
+![demo](readme/demo.png) 
+
 <br>
 I built a cost-free, open-source chatbot for the Erasmus Student Network, which is a non-profit organization. This taught me how to use open-source LLMs and agentic AI to achieve intelligence with limited resources. To achieve accurate answers with fast response times, the chatbot is implemented as an agentic workflow with RAG nodes, powered by lightweight models (like Llama3.2:3b or Phi4-mini:3.8b). This workflow iteratively improves the answer of a small ``generator model'' (e.g, Llama3.2:3b), which provides fast responses, until a bigger evaluator model (e.g, Phi4-mini:3.8b) considers the answer sufficient. In each iteration, the answer is enhanced with retrieved data from vector databases and API calls. The Model Contex Protocol (MCP) is used for separation of concerns: we run the retrieval logic in a server separated from the host application, exposing functions using fastmcp's tool decorator; launch the host application within a Docker container in a HuggingFace Space; and communicate servers and host application using HTTP transport. Finally, there is a user-friendly interaction with the chatbot, throught the Gradio interface.
 
