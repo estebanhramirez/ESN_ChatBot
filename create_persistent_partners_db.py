@@ -103,6 +103,17 @@ ESN_PARTNERSHIPS = [
         "link_to": "https://www.instagram.com/picassoevents_nl/"
     },
     {
+        "provider": "Orbi",
+        "category": "Events",
+        "description": "Orbi helps students discover events, join organizations, and explore opportunities. We give the people behind campus life tools to sell tickets, manage memberships, and keep their communities informed. More than 300,000 students have joined Orbi, with active student organizations in ten countries.",
+        "the_deal": "",
+        "how_to": [],
+        "valid_from": "18th November 2026",
+        "valid_until": "18th November 2027",
+        "terms_and_conditions": "Discounts only apply to valid ESNcard holders (valid ESNcards are valid for 12 months since the date displayed in the card)",
+        "link_to": "https://orbi.io/organizations/esn-twente.K6vjPg2E2Xsc8Y8g"
+    },
+    {
         "provider": "Yes-Trips",
         "category": "Travel",
         "description": "Yes-Trips organizes trips for ESN sections and students. Yes-Trips organises trips to events and destinations everyone must see at least once in their lives such as Oktoberfest, King’s Day, Carnival or various beautiful cities.",
