@@ -15,19 +15,19 @@ logger = logging.getLogger(__name__)
 
 SUFFICIENCY_SYSTEM_PROMPT = """You are a router for a question-answering assistant.
 You receive a summary of a conversation and a first draft answer written WITHOUT access to any data.
-Decide whether the draft can be shown as-is (done), or needs data from a knowledge base (rag) or an events API (api).
+Decide whether the draft can be shown as-is (3), or needs data from a knowledge base (1) or an events API (2).
 
 First, identify the user's intention from the summary:
 - PARTNERSHIPS: partner companies, discounts, offers, deals, conditions, eligibility.
 - EVENTS: event titles, dates, schedules, locations, registration, availability.
 - OTHER: anything else, including greetings, thanks, and general knowledge.
 
-Reply "rag" if the topic is PARTNERSHIPS.
-Reply "api" if the topic is EVENTS.
-Reply "done" if the topic is OTHER and the draft directly and completely answers the question.
-If the topic is OTHER but the draft admits uncertainty or states specific facts that cannot be verified, reply "rag".
+Reply "1" if the topic is PARTNERSHIPS.
+Reply "2" if the topic is EVENTS.
+Reply "3" if the topic is OTHER and the draft directly and completely answers the question.
+Reply "0" otherwise.
 
-Respond with exactly one word: rag, api or done. No explanation, no punctuation."""
+Respond with exactly one digit: 0, 1, 2 or 3. No explanation, no punctuation."""
 
 SUFFICIENCY_USER_TEMPLATE = """<summary>
 {summary}
@@ -37,7 +37,7 @@ SUFFICIENCY_USER_TEMPLATE = """<summary>
 {answer}
 </draft_answer>
 
-Which label applies? Reply with one word: rag, api or done."""
+Which label applies? Reply with one digit: 0, 1, 2 or 3."""
 
 GENERAL_KNOWLEDGE = "ESN stands for 'Erasmus Student Network'. ESN Twente has 6 local partners in Enschede, 19 National Partners in The Netherlands, and 19 international partners."
 
@@ -83,8 +83,9 @@ class AgentWorkflow:
             "check_sufficiency",
             self._routing_function,
             {
-                "rag": "RAG_answer",
-                "api": "API_answer",
+                "0": "raw_answer",
+                "1": "RAG_answer",
+                "2": "API_answer",
                 "done": "final_answer"
             },
         )
@@ -97,12 +98,14 @@ class AgentWorkflow:
         if state["response_iterations"] >= 3:
             return "done"
         else:
-            if "rag" in state["next_node"]:
-                return "rag"
-            elif "api" in state["next_node"]:
-                return "api"
-            else:
+            if "1" in state["next_node"]:
+                return "1"
+            elif "2" in state["next_node"]:
+                return "2"
+            elif "3" in state["next_node"]:
                 return "done"
+            else:
+                return "0"
 
 
     # NODES
@@ -119,16 +122,18 @@ class AgentWorkflow:
 
         text = response.content.strip().lower()
         text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
-        matches = re.findall(r"\b(rag|api|done)\b", text)
-        decision = matches[-1] if matches else "rag"
+        matches = re.findall(r"\b(0|1|2|3)\b", text)
+        print(f"evaluation DIGIT: {matches}")
+        decision = matches[-1] if matches else "0"
 
         return {"next_node": decision, "response_iterations": state["response_iterations"] + 1}
 
 
     async def _determine_user_intention(self, state: AgentState) -> dict:
-        prompt = f"What is the user looking for, according to the history of messages: '{[f"{state['chat_history'][i]["role"]}: {state['chat_history'][i]["content"]}" for i in range(len(state['chat_history']))]}'"
+        chat_history = [f"{state['chat_history'][i]["role"]}: {state['chat_history'][i]["content"]}" for i in range(len(state['chat_history']))]
+        prompt = f"The user input: '{chat_history[-1]}'. What is the user looking for, according to the history of messages: '{chat_history[:-1]}'?"
         print(f"SEQUENCE OF USER MESSAGES: {prompt}")
-        response = await self.reasoning_llm.ainvoke(prompt)
+        response = await self.llm.ainvoke(prompt)
         print(f"USER INTENTION: {response.content}")
         return {"user_intention": response.content}
 

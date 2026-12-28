@@ -34,7 +34,7 @@ class App():
             model=os.environ.get("OLLAMA_REASONING_MODEL", "phi4-mini:3.8b"),
             base_url="http://127.0.0.1:11434",
             temperature=0,
-            num_predict=5,
+            num_predict=1,
             client_kwargs={"timeout": 120}
         )
 
